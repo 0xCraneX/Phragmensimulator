@@ -1,0 +1,9 @@
+node_modules/
+results/
+identities_cache.json
+overrides.json
+polkadot-staking-miner-main/
+polkadot-staking-miner-main.zip
+rpc_test*.json
+nul
+*.exe

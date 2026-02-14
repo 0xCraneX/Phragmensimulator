@@ -1,0 +1,19 @@
+{
+  "name": "phragmen-simulator",
+  "version": "1.0.0",
+  "description": "Phragmen Election Simulator - Visualize and simulate Polkadot validator elections",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "mocha test/**/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.1.0",
+    "helmet": "^7.1.0"
+  },
+  "devDependencies": {
+    "mocha": "^10.2.0",
+    "chai": "^4.3.10"
+  }
+}

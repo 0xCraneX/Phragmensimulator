@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phragmen Election Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #060710;
+    --bg: #0B0D14;
+    --bg-surface: #11131C;
+    --bg-elevated: #181B27;
+    --bg-hover: #1E2133;
+    --border: #222639;
+    --border-bright: #2E3350;
+
+    --text: #E4E7F0;
+    --text-secondary: #A0A8C0;
+    --text-muted: #5C6480;
+    --text-ghost: #363D54;
+
+    --accent: #00F0D4;
+    --accent-dim: rgba(0, 240, 212, 0.15);
+    --accent-glow: rgba(0, 240, 212, 0.4);
+
+    --safe: #00E5AA;
+    --safe-bg: rgba(0, 229, 170, 0.08);
+    --safe-border: rgba(0, 229, 170, 0.2);
+    --warn: #FFB020;
+    --warn-bg: rgba(255, 176, 32, 0.08);
+    --warn-border: rgba(255, 176, 32, 0.2);
+    --danger: #FF3860;
+    --danger-bg: rgba(255, 56, 96, 0.06);
+    --danger-border: rgba(255, 56, 96, 0.2);
+    --danger-glow: rgba(255, 56, 96, 0.4);
+
+    --pool: #A78BFA;
+    --pool-bg: rgba(167, 139, 250, 0.08);
+
+    --up: #00E5AA;
+    --down: #FF3860;
+
+    --font-ui: 'Outfit', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { height: 100%; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg-deep);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: 1fr 360px;
+    height: calc(100vh / 1.1);
+    overflow: hidden;
+    zoom: 1.1;
+  }
+
+  .app.sidebar-collapsed {
+    grid-template-columns: 1fr 0px;
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    grid-column: 1 / -1;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .brand h1 em {
+    font-style: normal;
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  .brand .version {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-ghost);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .meta-strip {
+    display: flex;
+    gap: 2px;
+    align-items: stretch;
+  }
+
+  .meta-item {
+    padding: 4px 14px;
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    line-height: 1.2;
+  }
+
+  .meta-item:first-child { border-radius: 6px 0 0 6px; }
+  .meta-item:last-child { border-radius: 0 6px 6px 0; }
+
+  .meta-item .m-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-ghost);
+  }
+
+  .meta-item .m-value {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  /* ============ ELECTION GAUGE ============ */
+  .gauge-strip {
+    grid-column: 1 / -1;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px 14px;
+    position: relative;
+  }
+
+  .gauge-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .gauge-header .g-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-ghost);
+  }
+
+  .gauge-legend {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .gauge-legend span {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .legend-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .gauge-container {
+    position: relative;
+    height: 32px;
+    background: var(--bg-surface);
+    border-radius: 4px;
+    overflow: visible;
+  }
+
+  .gauge-bar {
+    display: flex;
+    height: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .gauge-zone {
+    height: 100%;
+    position: relative;
+    transition: opacity 0.3s;
+  }
+
+  .gauge-zone.safe {
+    background: linear-gradient(90deg, rgba(0,229,170,0.12) 0%, rgba(0,229,170,0.06) 100%);
+  }
+
+  .gauge-zone.warn {
+    background: linear-gradient(90deg, rgba(255,176,32,0.12) 0%, rgba(255,176,32,0.08) 100%);
+  }
+
+  .gauge-zone.danger {
+    background: linear-gradient(90deg, rgba(255,56,96,0.12) 0%, rgba(255,56,96,0.08) 100%);
+  }
+
+  .gauge-marker {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 38px;
+    transform: translateX(-50%);
+    z-index: 10;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .gauge-marker::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--accent-glow), 0 0 20px rgba(0, 240, 212, 0.15);
+  }
+
+  .gauge-marker .marker-label {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .gauge-marker:hover .marker-label { opacity: 1; }
+
+  .gauge-cutoff {
+    position: absolute;
+    right: 0;
+    top: -3px;
+    width: 2px;
+    height: 38px;
+    background: var(--danger);
+    box-shadow: 0 0 6px var(--danger-glow);
+    z-index: 5;
+  }
+
+  .gauge-cutoff-label {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--danger);
+    z-index: 6;
+  }
+
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding: 0 2px;
+  }
+
+  .gauge-labels span {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-ghost);
+  }
+
+  /* ============ MY VALIDATORS RIBBON ============ */
+  .my-vals-ribbon {
+    display: flex;
+    gap: 8px;
+    padding: 0 24px;
+    margin-top: -1px;
+    position: relative;
+  }
+
+  .val-card {
+    flex: 1;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .val-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+  }
+
+  .val-card.safe::before { background: var(--safe); }
+  .val-card.warn::before { background: var(--warn); }
+  .val-card.danger::before { background: var(--danger); }
+
+  .val-card:hover {
+    background: var(--bg-elevated);
+    border-color: var(--border-bright);
+  }
+
+  .val-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .val-card-rank {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .val-card.safe .val-card-rank { color: var(--safe); }
+  .val-card.warn .val-card-rank { color: var(--warn); }
+  .val-card.danger .val-card-rank { color: var(--danger); }
+
+  .val-card-stake {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .val-card-stake .unit {
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  .val-card-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 1px;
+  }
+
+  .val-card-addr {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .val-card-change {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    display: none;
+  }
+  .val-card-change.up { color: var(--up); display: block; }
+  .val-card-change.down { color: var(--down); display: block; }
+
+  /* ============ MAIN CONTENT ============ */
+  .main-content {
+    grid-column: 1;
+    overflow-y: auto;
+    padding: 16px 24px 24px;
+    background: var(--bg-deep);
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .search-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-ghost);
+    pointer-events: none;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 400;
+    padding: 9px 12px 9px 38px;
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .search-wrap input::placeholder { color: var(--text-ghost); }
+  .search-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  .toolbar-btn {
+    padding: 9px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .toolbar-btn:hover {
+    background: var(--bg-elevated);
+    border-color: var(--border-bright);
+    color: var(--text);
+  }
+
+  .toolbar-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .toolbar-btn.toggle-panel {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .result-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-ghost);
+    white-space: nowrap;
+  }
+
+  /* ============ TABLE ============ */
+  .table-container {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .table-scroll {
+    max-height: calc(100vh - 340px);
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg-surface);
+  }
+
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-ghost);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color 0.15s;
+    position: relative;
+  }
+
+  th:hover { color: var(--text-muted); }
+
+  th.sorted {
+    color: var(--accent);
+  }
+
+  th .sort-indicator {
+    font-size: 8px;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+
+  td {
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(34, 38, 57, 0.5);
+    font-size: 13px;
+    transition: background 0.1s;
+  }
+
+  tbody tr {
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover {
+    background: var(--bg-surface);
+  }
+
+  /* Highlighted rows (my validators) */
+  tr.is-mine {
+    background: var(--accent-dim);
+  }
+
+  tr.is-mine:hover {
+    background: rgba(0, 240, 212, 0.1);
+  }
+
+  tr.is-mine td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  /* Cutoff line */
+  tr.cutoff td {
+    border-bottom: 2px solid var(--danger);
+    position: relative;
+  }
+
+  tr.cutoff td:last-child::after {
+    content: 'CUTOFF';
+    position: absolute;
+    right: 8px;
+    bottom: -1px;
+    transform: translateY(50%);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--danger);
+    background: var(--bg);
+    padding: 0 6px;
+    z-index: 5;
+  }
+
+  /* Rank */
+  .c-rank {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text-secondary);
+    min-width: 44px;
+    white-space: nowrap;
+  }
+
+  .rank-delta {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .rank-delta.up { color: var(--up); }
+  .rank-delta.down { color: var(--down); }
+  .rank-delta.new-tag {
+    color: var(--accent);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Address */
+  .c-addr {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+  }
+
+  tr.is-mine .c-addr {
+    color: var(--accent);
+  }
+
+  /* Identity */
+  .c-identity {
+    font-weight: 500;
+    color: var(--text);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .c-identity.empty {
+    color: var(--text-ghost);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* Stake values */
+  .c-stake {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .c-stake .dot-unit {
+    color: var(--text-ghost);
+    font-size: 10px;
+    margin-left: 2px;
+  }
+
+  /* Nominators */
+  .c-noms {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .nom-expand {
+    cursor: pointer;
+    padding: 2px 0;
+    transition: color 0.15s;
+  }
+
+  .nom-expand:hover { color: var(--text-secondary); }
+
+  .nom-expand .chevron {
+    display: inline-block;
+    font-size: 8px;
+    margin-left: 4px;
+    transition: transform 0.2s;
+  }
+
+  .nom-expand.open .chevron { transform: rotate(180deg); }
+
+  .nom-detail {
+    display: none;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .nom-detail.open { display: block; }
+
+  .nom-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    padding: 1px 0;
+    color: var(--text-ghost);
+  }
+
+  .nom-row-addr { font-family: var(--font-mono); }
+  .nom-row-stake { font-family: var(--font-mono); color: var(--text-muted); }
+
+  /* Safety */
+  .safety-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .safety-pill.safe {
+    background: var(--safe-bg);
+    color: var(--safe);
+    border: 1px solid var(--safe-border);
+  }
+
+  .safety-pill.warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid var(--warn-border);
+  }
+
+  .safety-pill.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    grid-column: 2;
+    grid-row: 3;
+    background: var(--bg);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: width 0.25s, min-width 0.25s, padding 0.25s, opacity 0.25s;
+  }
+
+  .app.sidebar-collapsed .sidebar {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-ghost);
+    margin-bottom: 10px;
+  }
+
+  /* Pool card */
+  .pool-card {
+    background: var(--pool-bg);
+    border: 1px solid rgba(167, 139, 250, 0.15);
+    border-radius: 6px;
+    padding: 12px;
+  }
+
+  .pool-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+
+  .pool-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pool);
+  }
+
+  .pool-stake-value {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--pool);
+  }
+
+  .pool-addr-text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-ghost);
+    margin-top: 2px;
+  }
+
+  .pool-note {
+    font-size: 10px;
+    color: var(--text-ghost);
+    margin-top: 4px;
+  }
+
+  /* ============ OPTIMIZER ============ */
+  .opt-section {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .opt-threshold {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 10px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    margin-bottom: 10px;
+  }
+
+  .opt-threshold .opt-t-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .opt-threshold .opt-t-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .opt-val-list {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .opt-val-item {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    transition: border-color 0.15s;
+  }
+
+  .opt-val-item:hover {
+    border-color: var(--border-bright);
+  }
+
+  .opt-val-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .opt-val-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .opt-val-rank {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .opt-val-rank.safe { color: var(--safe); }
+  .opt-val-rank.warn { color: var(--warn); }
+  .opt-val-rank.danger { color: var(--danger); }
+
+  .opt-rank-bar {
+    position: relative;
+    height: 8px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    overflow: visible;
+    margin-bottom: 6px;
+  }
+
+  .opt-rank-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+
+  .opt-rank-bar-fill.safe { background: var(--safe); opacity: 0.25; }
+  .opt-rank-bar-fill.warn { background: var(--warn); opacity: 0.25; }
+  .opt-rank-bar-fill.danger { background: var(--danger); opacity: 0.25; }
+
+  .opt-rank-marker {
+    position: absolute;
+    top: -2px;
+    width: 4px;
+    height: 12px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left 0.3s;
+  }
+
+  .opt-rank-marker.safe { background: var(--safe); }
+  .opt-rank-marker.warn { background: var(--warn); }
+  .opt-rank-marker.danger { background: var(--danger); }
+
+  .opt-rank-bar .opt-rank-cutoff {
+    position: absolute;
+    top: -1px;
+    height: 10px;
+    width: 1px;
+    background: var(--text-ghost);
+    opacity: 0.5;
+  }
+
+  .opt-val-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .opt-val-stats span {
+    font-family: var(--font-mono);
+    font-size: 9px;
+  }
+
+  .opt-val-stats .opt-stat-label {
+    color: var(--text-ghost);
+    font-family: var(--font);
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .opt-val-stats .opt-stat-value {
+    color: var(--text-muted);
+  }
+
+  .opt-zone-label {
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 9px !important;
+  }
+  .opt-zone-label.safe {
+    background: var(--safe-bg);
+    color: var(--safe);
+    border: 1px solid var(--safe-border);
+  }
+  .opt-zone-label.warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid var(--warn-border);
+  }
+  .opt-zone-label.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  .opt-bar-legend {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .opt-bar-legend span {
+    font-size: 9px;
+    color: var(--text-ghost);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .opt-bar-legend .ldot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .opt-fifth {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .opt-fifth-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .opt-fifth-verdict {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  .opt-fifth-verdict.feasible {
+    background: var(--safe-bg);
+    color: var(--safe);
+    border: 1px solid var(--safe-border);
+  }
+
+  .opt-fifth-verdict.risky {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid var(--warn-border);
+  }
+
+  .opt-fifth-verdict.blocked {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  .opt-fifth-detail {
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+
+  .opt-fifth-input-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .opt-fifth-input-row input {
+    flex: 1;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 6px 8px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .opt-fifth-input-row input:focus {
+    border-color: var(--accent);
+  }
+
+  .opt-fifth-input-row input::placeholder { color: var(--text-ghost); }
+
+  .opt-recommendations {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .opt-rec {
+    font-size: 10px;
+    line-height: 1.4;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left: 3px solid;
+  }
+
+  .opt-rec.info {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--text-secondary);
+  }
+
+  .opt-rec.warning {
+    background: var(--warn-bg);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .opt-rec.success {
+    background: var(--safe-bg);
+    border-color: var(--safe);
+    color: var(--safe);
+  }
+
+  .opt-rec.danger {
+    background: var(--danger-bg);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .opt-rec strong {
+    font-weight: 700;
+  }
+
+  /* Tabs */
+  .tab-strip {
+    display: flex;
+    gap: 0;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-item {
+    padding: 8px 14px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-ghost);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .tab-item:hover { color: var(--text-muted); }
+
+  .tab-item.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Form elements */
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .form-hint {
+    font-size: 10px;
+    color: var(--text-ghost);
+    margin-bottom: 6px;
+  }
+
+  .form-textarea,
+  .form-input {
+    width: 100%;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 8px 10px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.2s;
+  }
+
+  .form-textarea:focus,
+  .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+  }
+
+  .form-textarea { min-height: 72px; }
+
+  /* Voter entry cards */
+  .voter-entry {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .voter-entry-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .voter-entry-row:last-child { margin-bottom: 0; }
+
+  .voter-entry input {
+    flex: 1;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 6px 8px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .voter-entry input:focus {
+    border-color: var(--accent);
+  }
+
+  .voter-entry input::placeholder { color: var(--text-ghost); }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 16px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-run {
+    background: var(--accent);
+    color: var(--bg-deep);
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-radius: 6px;
+  }
+
+  .btn-run:hover {
+    background: #33F5DD;
+    box-shadow: 0 0 20px var(--accent-dim);
+  }
+
+  .btn-run:disabled {
+    background: var(--border);
+    color: var(--text-ghost);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--border-bright);
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .btn-danger-ghost {
+    background: transparent;
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .btn-danger-ghost:hover {
+    background: var(--danger-bg);
+  }
+
+  .btn-xs {
+    font-size: 10px;
+    padding: 4px 8px;
+    font-weight: 500;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  /* Status */
+  .status-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-box.visible { display: flex; }
+
+  .status-box.running {
+    background: var(--accent-dim);
+    border: 1px solid rgba(0, 240, 212, 0.2);
+    color: var(--accent);
+  }
+
+  .status-box.done {
+    background: var(--safe-bg);
+    border: 1px solid var(--safe-border);
+    color: var(--safe);
+  }
+
+  .status-box.error {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  .status-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  /* Loading */
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    gap: 16px;
+  }
+
+  .loading-state .spinner {
+    width: 24px;
+    height: 24px;
+  }
+
+  .loading-state span {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-ghost); }
+
+  /* Animations */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .val-card {
+    animation: fadeSlideUp 0.4s ease-out both;
+  }
+
+  .val-card:nth-child(1) { animation-delay: 0.05s; }
+  .val-card:nth-child(2) { animation-delay: 0.1s; }
+  .val-card:nth-child(3) { animation-delay: 0.15s; }
+  .val-card:nth-child(4) { animation-delay: 0.2s; }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px var(--accent-glow); }
+    50% { box-shadow: 0 0 16px var(--accent-glow), 0 0 30px rgba(0, 240, 212, 0.1); }
+  }
+
+  .gauge-marker::before {
+    animation: pulseGlow 3s ease-in-out infinite;
+  }
+
+  /* ============ MAIN CONTENT SECTIONS ============ */
+  .pool-card-wrapper {
+    margin-bottom: 12px;
+  }
+
+  .main-content .opt-section {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+  }
+
+  .main-content .opt-section .section-label {
+    font-size: 11px;
+    margin-bottom: 12px;
+  }
+
+  .main-content .opt-fifth {
+    background: var(--bg-surface);
+  }
+
+  /* ============ 5TH VALIDATOR HERO ============ */
+  .fifth-hero {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 12px;
+  }
+
+  .fifth-hero-verdict {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .fifth-hero-verdict.feasible {
+    background: var(--safe-bg);
+    color: var(--safe);
+    border: 1px solid var(--safe-border);
+  }
+
+  .fifth-hero-verdict.risky {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid var(--warn-border);
+  }
+
+  .fifth-hero-verdict.blocked {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  .fifth-hero-detail {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .fifth-hero-detail strong {
+    color: var(--text);
+  }
+
+  .fifth-hero-impact {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .fifth-impact-card {
+    flex: 1;
+    min-width: 160px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .fifth-impact-card .impact-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fifth-impact-card .impact-ranks {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fifth-impact-card .impact-ranks .old-rank {
+    color: var(--text-ghost);
+    text-decoration: line-through;
+  }
+
+  .fifth-impact-card .impact-ranks .arrow {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  .fifth-impact-card .impact-delta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .fifth-impact-card .impact-delta.up { color: var(--up); }
+  .fifth-impact-card .impact-delta.down { color: var(--down); }
+  .fifth-impact-card .impact-delta.same { color: var(--text-ghost); }
+
+  /* ============ CAPACITY LOG ============ */
+  .capacity-log {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+  }
+
+  .capacity-round {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: var(--bg-deep);
+  }
+
+  .capacity-round.pass {
+    border-left: 3px solid var(--safe);
+  }
+
+  .capacity-round.fail {
+    border-left: 3px solid var(--danger);
+  }
+
+  .capacity-round.running {
+    border-left: 3px solid var(--accent);
+  }
+
+  .capacity-round-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .capacity-round-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .capacity-round-verdict {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .capacity-round-verdict.pass {
+    background: var(--safe-bg);
+    color: var(--safe);
+    border: 1px solid var(--safe-border);
+  }
+
+  .capacity-round-verdict.fail {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  .capacity-round-verdict.running {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(0, 240, 212, 0.2);
+  }
+
+  .capacity-round-ranks {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .capacity-round-ranks .rank-item {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .capacity-round-ranks .rank-item.out {
+    color: var(--danger);
+  }
+
+  .table-toggle-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+
+  .table-toggle-header:hover {
+    background: var(--bg-surface);
+  }
+
+  .table-toggle-header .toggle-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .table-toggle-header .toggle-title .toggle-count {
+    color: var(--text-ghost);
+    font-weight: 500;
+  }
+
+  .table-toggle-header .toggle-chevron {
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+
+  .table-toggle-header.collapsed .toggle-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .table-toggle-header.collapsed {
+    border-radius: 8px;
+  }
+
+  .table-toggle-header:not(.collapsed) + .table-container {
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+
+  /* Grain overlay */
+  .app::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.015;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand">
+      <h1><em>PHRAGMEN</em> Simulator</h1>
+      <span class="version">v1.0</span>
+    </div>
+    <div class="meta-strip" id="metaStrip">
+      <div class="meta-item">
+        <span class="m-label">Block</span>
+        <span class="m-value" id="metaBlock">&mdash;</span>
+      </div>
+      <div class="meta-item">
+        <span class="m-label">Round</span>
+        <span class="m-value" id="metaRound">&mdash;</span>
+      </div>
+      <div class="meta-item">
+        <span class="m-label">Elected</span>
+        <span class="m-value" id="metaCount">&mdash;</span>
+      </div>
+      <div class="meta-item">
+        <span class="m-label">Min Stake</span>
+        <span class="m-value" id="metaMinStake">&mdash;</span>
+      </div>
+      <div class="meta-item">
+        <span class="m-label">Source</span>
+        <span class="m-value" id="metaSource">&mdash;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Election Gauge -->
+  <div class="gauge-strip" id="gaugeStrip">
+    <div class="gauge-header">
+      <span class="g-title">Election Positions</span>
+      <div class="gauge-legend">
+        <span><span class="legend-dot" style="background:var(--safe)"></span> Safe 1-500</span>
+        <span><span class="legend-dot" style="background:var(--warn)"></span> Warning 501-550</span>
+        <span><span class="legend-dot" style="background:var(--danger)"></span> Danger 551-600</span>
+      </div>
+    </div>
+    <div class="gauge-container" id="gaugeContainer">
+      <div class="gauge-bar">
+        <div class="gauge-zone safe" style="width:83.33%"></div>
+        <div class="gauge-zone warn" style="width:8.33%"></div>
+        <div class="gauge-zone danger" style="width:8.34%"></div>
+      </div>
+      <!-- Validator markers injected by JS -->
+      <div class="gauge-cutoff"></div>
+    </div>
+    <div class="gauge-labels">
+      <span>#1</span>
+      <span>#100</span>
+      <span>#200</span>
+      <span>#300</span>
+      <span>#400</span>
+      <span>#500</span>
+      <span>#600</span>
+    </div>
+    <!-- My validator cards ribbon -->
+    <div class="my-vals-ribbon" id="myValsRibbon"></div>
+  </div>
+
+  <!-- Main Content (table) -->
+  <main class="main-content" id="mainContent">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>
+        <input type="text" id="searchInput" placeholder="Search address or identity..." oninput="filterTable()">
+      </div>
+      <button class="toolbar-btn" id="filterMineBtn" onclick="toggleFilterMine()">My Validators</button>
+      <button class="toolbar-btn" id="compareBtn" onclick="toggleCompare()" style="display:none;">Compare</button>
+      <span class="result-count" id="resultCount"></span>
+      <button class="toolbar-btn toggle-panel" onclick="toggleSidebar()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="14" height="12" rx="2"/><line x1="10" y1="2" x2="10" y2="14"/></svg>
+        Panel
+      </button>
+    </div>
+
+    <!-- Pool Card -->
+    <div class="pool-card-wrapper">
+      <div class="pool-card">
+        <div class="pool-header">
+          <span class="pool-label">Our Pool</span>
+          <span class="pool-stake-value">3.26M <span style="font-size:11px;font-weight:500;">DOT</span></span>
+        </div>
+        <div class="pool-addr-text" title="13UVJyLnbVp8c4FQeiGG4wgZ8fTPB4dJZ21YasxCzie2jyC3">13UVJyLn...jyC3</div>
+        <div class="pool-note">Controllable votes for stake optimization</div>
+      </div>
+    </div>
+
+    <!-- Capacity Test Results (hero) -->
+    <div class="fifth-hero" id="fifthHeroSection" style="display:none;">
+      <div class="fifth-hero-verdict" id="fifthHeroVerdict"></div>
+      <div class="fifth-hero-detail" id="fifthHeroDetail"></div>
+      <div class="fifth-hero-impact" id="fifthHeroImpact"></div>
+    </div>
+
+    <!-- Capacity Test Round Log -->
+    <div class="capacity-log" id="capacityLog" style="display:none;">
+      <div class="section-label">Capacity Test Rounds</div>
+      <div id="capacityRounds"></div>
+    </div>
+
+    <!-- Ranking Analysis -->
+    <div class="opt-section" id="optimizerSection" style="display:none;">
+      <div class="section-label">Ranking Analysis</div>
+
+      <div class="opt-threshold">
+        <span class="opt-t-label">Election Cutoff (#600)</span>
+        <span class="opt-t-value" id="optCutoffStake">&mdash;</span>
+      </div>
+
+      <div class="opt-bar-legend">
+        <span><span class="ldot" style="background:var(--safe)"></span> Safe &le;500</span>
+        <span><span class="ldot" style="background:var(--warn)"></span> Warn &le;550</span>
+        <span><span class="ldot" style="background:var(--danger)"></span> Danger &le;600</span>
+      </div>
+
+      <div class="opt-val-list" id="optValList"></div>
+
+      <div class="opt-fifth" id="optFifthSection">
+        <div class="opt-fifth-title">Capacity Test</div>
+        <div class="opt-fifth-detail" style="margin-bottom:8px;">
+          Add candidate validators below (one per line, in priority order). The test adds them one by one, running a full Phragm&eacute;n solve each round, until a validator drops out of the top 600.
+        </div>
+        <textarea class="form-textarea" id="optCandidateAddrs" rows="4" placeholder="Paste candidate validator addresses, one per line..."></textarea>
+        <div style="display:flex;gap:6px;margin-top:8px;align-items:center;">
+          <button class="btn btn-ghost btn-xs" onclick="simulateFifthValidator()">Simulate +1</button>
+          <button class="btn btn-ghost btn-xs" style="border-color:var(--accent);color:var(--accent);" onclick="runCapacityTest()">Run Capacity Test</button>
+          <button class="btn btn-ghost btn-xs" onclick="stopCapacityTest()" id="stopCapacityBtn" style="display:none;border-color:var(--danger);color:var(--danger);">Stop</button>
+          <span class="capacity-progress" id="capacityProgress" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div class="opt-recommendations" id="optRecommendations"></div>
+    </div>
+
+    <!-- Validator Table -->
+    <div class="table-toggle-header" id="tableToggleHeader" onclick="toggleTableCollapse()">
+      <span class="toggle-title">Validator Table <span class="toggle-count" id="tableRowCount"></span></span>
+      <span class="toggle-chevron">&#9662;</span>
+    </div>
+    <div class="table-container" id="tableContainer">
+      <div class="loading-state" id="loadingOverlay">
+        <div class="spinner"></div>
+        <span>Loading validator data...</span>
+      </div>
+      <div class="table-scroll" id="tableScroll" style="display:none;">
+        <table id="validatorTable">
+          <thead>
+            <tr>
+              <th class="sorted" data-sort="rank" onclick="sortTable('rank')" style="text-align:right;width:70px">Rank <span class="sort-indicator">&#9660;</span></th>
+              <th data-sort="address" onclick="sortTable('address')">Address</th>
+              <th data-sort="identity" onclick="sortTable('identity')">Identity</th>
+              <th data-sort="total_stake" onclick="sortTable('total_stake')" style="text-align:right">Total Stake</th>
+              <th data-sort="self_stake" onclick="sortTable('self_stake')" style="text-align:right">Self Stake</th>
+              <th data-sort="nominators" onclick="sortTable('nominators')" style="text-align:right;width:100px">Noms</th>
+              <th data-sort="safety" onclick="sortTable('safety')" style="width:90px">Safety</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section" style="flex:1;display:flex;flex-direction:column;">
+      <div class="section-label">Simulation Overrides</div>
+
+      <div class="tab-strip">
+        <button class="tab-item active" data-tab="pane-voters">Voters</button>
+        <button class="tab-item" data-tab="pane-candidates">Candidates</button>
+        <button class="tab-item" data-tab="pane-json">JSON</button>
+      </div>
+
+      <!-- Voters Pane -->
+      <div class="tab-pane active" id="pane-voters">
+        <div class="form-group">
+          <label class="form-label">Voter Nominations</label>
+          <div class="form-hint">Simulate pool stake reallocation</div>
+          <div id="voterEntries"></div>
+          <button class="btn btn-ghost btn-xs" style="margin-top:6px;" onclick="addVoterEntry()">+ Add Voter</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Exclude Voters</label>
+          <textarea class="form-textarea" id="votersExclude" placeholder="Addresses to exclude, one per line..." rows="3"></textarea>
+        </div>
+      </div>
+
+      <!-- Candidates Pane -->
+      <div class="tab-pane" id="pane-candidates">
+        <div class="form-group">
+          <label class="form-label">Include Candidates</label>
+          <textarea class="form-textarea" id="candidatesInclude" placeholder="Add validator candidate addresses..." rows="4"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Exclude Candidates</label>
+          <textarea class="form-textarea" id="candidatesExclude" placeholder="Exclude validator addresses..." rows="4"></textarea>
+        </div>
+      </div>
+
+      <!-- JSON Pane -->
+      <div class="tab-pane" id="pane-json">
+        <div class="form-group">
+          <label class="form-label">Raw Overrides JSON</label>
+          <textarea class="form-textarea" id="rawJsonOverrides" rows="14" placeholder='{"candidates_include":[],"candidates_exclude":[],"voters_include":[],"voters_exclude":[]}'></textarea>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-xs" onclick="loadPresetsToJson()">Load from forms</button>
+          <button class="btn btn-ghost btn-xs" onclick="applyJsonToForms()">Apply to forms</button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto;padding-top:12px;">
+        <button class="btn btn-run" id="runBtn" onclick="runPrediction()">Run Prediction</button>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-xs" onclick="resetOverrides()">Reset</button>
+        </div>
+        <div class="status-box" id="statusBar">
+          <div class="spinner"></div>
+          <span class="status-text" id="statusText"></span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// === SECURITY ===
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+          .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+// === CONFIG ===
+const MY_VALIDATORS = [
+  '127zarPDhVzmCXVQ7Kfr1yyaa9wsMuJ74GJW9Q7ezHfQEgh6',
+  '13JuwkvSqGUDo8zErgfC9ivGfKfcdDyceFkvh9NW4wz7NbuF',
+  '15yWjJfhPwiBECjVezPTA42EFpcrxmRUjzPN6nf3azvZ5wDX',
+  '15cfSaBcTxNr8rV59cbhdMNCRagFr3GE6B3zZRsCp4QHHKPu'
+];
+
+const POOL_ADDRESS = '13UVJyLnbVp8c4FQeiGG4wgZ8fTPB4dJZ21YasxCzie2jyC3';
+const POOL_CONTROLLABLE_STAKE = 3_259_304;
+
+const DESIRED_VALIDATORS = 600;
+const SAFE_THRESHOLD = 500;
+const WARN_THRESHOLD = 550;
+
+// === STATE ===
+let validators = [];
+let baselineValidators = [];
+let identities = {};
+let poolAllocations = {};
+let sortField = 'rank';
+let sortAsc = true;
+let filterMine = false;
+let compareMode = false;
+let statusPollInterval = null;
+
+// === INIT ===
+document.addEventListener('DOMContentLoaded', async () => {
+  addVoterEntry(true);
+  await loadResults();
+  loadIdentities();
+  loadNominators();
+});
+
+// === DATA LOADING ===
+async function loadResults() {
+  try {
+    const resp = await fetch('/api/results');
+    if (!resp.ok) throw new Error('No results available');
+    const data = await resp.json();
+
+    updateMetadata(data.metadata);
+    validators = parseValidators(data.results);
+    if (baselineValidators.length === 0) {
+      baselineValidators = validators.map(v => ({ ...v }));
+    }
+    renderTable();
+    renderMyValidators();
+    renderGaugeMarkers();
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+    document.getElementById('tableScroll').style.display = '';
+  } catch (err) {
+    document.getElementById('loadingOverlay').innerHTML =
+      `<span style="color:var(--danger)">${escapeHtml(err.message)}. Place validators_prediction.json in results/ and refresh.</span>`;
+  }
+}
+
+async function loadIdentities() {
+  try {
+    const resp = await fetch('/api/identities');
+    if (resp.ok) {
+      identities = await resp.json();
+      renderTable();
+      renderMyValidators();
+    }
+  } catch (e) {
+    console.warn('Identity fetch failed:', e);
+  }
+}
+
+function parseValidators(results) {
+  return results.map((v, idx) => ({
+    rank: idx + 1,
+    account: v.account,
+    total_stake: parseDOT(v.total_stake),
+    total_stake_raw: v.total_stake,
+    self_stake: parseDOT(v.self_stake),
+    self_stake_raw: v.self_stake,
+    nominator_count: v.nominator_count,
+    nominators: v.nominators || []
+  }));
+}
+
+function parseDOT(str) {
+  if (!str) return 0;
+  const match = str.match(/([\d.]+)\s*DOT/);
+  return match ? parseFloat(match[1]) : 0;
+}
+
+function formatDOT(num) {
+  if (num >= 1_000_000) return (num / 1_000_000).toFixed(2) + 'M';
+  if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
+  return num.toFixed(1);
+}
+
+function formatDOTFull(num) {
+  return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function shortAddr(addr) {
+  if (!addr) return '';
+  return addr.slice(0, 8) + '\u2026' + addr.slice(-4);
+}
+
+// === METADATA ===
+function updateMetadata(meta) {
+  if (!meta) return;
+  document.getElementById('metaBlock').textContent = meta.block_number?.toLocaleString() || '\u2014';
+  document.getElementById('metaRound').textContent = meta.round || '\u2014';
+  document.getElementById('metaCount').textContent = meta.desired_validators || '\u2014';
+  document.getElementById('metaSource').textContent = meta.data_source || '\u2014';
+
+  if (meta.solution_score) {
+    const minStake = meta.solution_score.minimal_stake;
+    const minDot = Number(BigInt(minStake) / 10000000000n);
+    document.getElementById('metaMinStake').textContent = formatDOTFull(minDot) + ' DOT';
+  }
+}
+
+// === SAFETY ===
+function getSafety(rank) {
+  if (rank <= SAFE_THRESHOLD) return 'safe';
+  if (rank <= WARN_THRESHOLD) return 'warn';
+  return 'danger';
+}
+
+function getSafetyLabel(rank) {
+  if (rank <= SAFE_THRESHOLD) return 'SAFE';
+  if (rank <= WARN_THRESHOLD) return 'WARN';
+  if (rank <= DESIRED_VALIDATORS) return 'DANGER';
+  return 'OUT';
+}
+
+// === GAUGE MARKERS ===
+function renderGaugeMarkers() {
+  // Remove old markers
+  document.querySelectorAll('.gauge-marker').forEach(m => m.remove());
+  const container = document.getElementById('gaugeContainer');
+
+  for (const addr of MY_VALIDATORS) {
+    const v = validators.find(x => x.account === addr);
+    if (!v) continue;
+
+    const pct = ((v.rank - 1) / (DESIRED_VALIDATORS - 1)) * 100;
+    const marker = document.createElement('div');
+    marker.className = 'gauge-marker';
+    marker.style.left = pct + '%';
+    marker.title = `#${v.rank} ${identities[addr] || shortAddr(addr)}`;
+    marker.onclick = () => scrollToValidator(addr);
+
+    const label = document.createElement('span');
+    label.className = 'marker-label';
+    label.textContent = `#${v.rank}`;
+    marker.appendChild(label);
+
+    container.appendChild(marker);
+  }
+}
+
+// === MY VALIDATORS CARDS ===
+function renderMyValidators() {
+  const container = document.getElementById('myValsRibbon');
+  container.innerHTML = '';
+
+  for (const addr of MY_VALIDATORS) {
+    const v = validators.find(x => x.account === addr);
+    const rank = v ? v.rank : '?';
+    const safety = v ? getSafety(v.rank) : 'danger';
+    const name = identities[addr] || '';
+    const stake = v ? formatDOT(v.total_stake) : '\u2014';
+
+    // Rank change
+    let changeHtml = '';
+    if (compareMode && v) {
+      const baseline = baselineValidators.find(b => b.account === addr);
+      if (baseline) {
+        const diff = baseline.rank - v.rank;
+        if (diff > 0) changeHtml = `<span class="val-card-change up">\u25B2${diff}</span>`;
+        else if (diff < 0) changeHtml = `<span class="val-card-change down">\u25BC${Math.abs(diff)}</span>`;
+      }
+    }
+
+    const card = document.createElement('div');
+    card.className = `val-card ${safety}`;
+    card.onclick = () => scrollToValidator(addr);
+    card.innerHTML = `
+      ${changeHtml}
+      <div class="val-card-top">
+        <span class="val-card-rank">#${rank}</span>
+        <span class="val-card-stake">${escapeHtml(stake)} <span class="unit">DOT</span></span>
+      </div>
+      <div class="val-card-name">${escapeHtml(name || shortAddr(addr))}</div>
+      <div class="val-card-addr">${escapeHtml(shortAddr(addr))}</div>
+    `;
+    container.appendChild(card);
+  }
+}
+
+function scrollToValidator(addr) {
+  // Clear filters
+  if (filterMine) toggleFilterMine();
+  document.getElementById('searchInput').value = '';
+  filterTable();
+
+  requestAnimationFrame(() => {
+    const row = document.querySelector(`tr[data-addr="${addr}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row.style.outline = '2px solid var(--accent)';
+      row.style.outlineOffset = '-2px';
+      setTimeout(() => { row.style.outline = ''; row.style.outlineOffset = ''; }, 2500);
+    }
+  });
+}
+
+// === TABLE ===
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  const search = document.getElementById('searchInput').value.toLowerCase().trim();
+
+  let filtered = [...validators];
+
+  if (filterMine) {
+    filtered = filtered.filter(v => MY_VALIDATORS.includes(v.account));
+  }
+
+  if (search) {
+    filtered = filtered.filter(v => {
+      const name = (identities[v.account] || '').toLowerCase();
+      return v.account.toLowerCase().includes(search) || name.includes(search);
+    });
+  }
+
+  filtered.sort((a, b) => {
+    let cmp = 0;
+    switch (sortField) {
+      case 'rank': cmp = a.rank - b.rank; break;
+      case 'address': cmp = a.account.localeCompare(b.account); break;
+      case 'identity':
+        cmp = (identities[a.account] || '').localeCompare(identities[b.account] || '');
+        break;
+      case 'total_stake': cmp = a.total_stake - b.total_stake; break;
+      case 'self_stake': cmp = a.self_stake - b.self_stake; break;
+      case 'nominators': cmp = a.nominator_count - b.nominator_count; break;
+      case 'safety': cmp = a.rank - b.rank; break;
+    }
+    return sortAsc ? cmp : -cmp;
+  });
+
+  document.getElementById('resultCount').textContent =
+    `${filtered.length}/${validators.length}`;
+  document.getElementById('tableRowCount').textContent =
+    `(${validators.length})`;
+
+  const fragment = document.createDocumentFragment();
+
+  for (const v of filtered) {
+    const isMine = MY_VALIDATORS.includes(v.account);
+    const safety = getSafety(v.rank);
+    const name = identities[v.account] || '';
+
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-addr', v.account);
+    if (isMine) tr.classList.add('is-mine');
+    if (v.rank === DESIRED_VALIDATORS) tr.classList.add('cutoff');
+
+    // Rank change
+    let deltaHtml = '';
+    if (compareMode) {
+      const baseline = baselineValidators.find(b => b.account === v.account);
+      if (!baseline) {
+        deltaHtml = '<span class="rank-delta new-tag">NEW</span>';
+      } else {
+        const diff = baseline.rank - v.rank;
+        if (diff > 0) deltaHtml = `<span class="rank-delta up">\u25B2${diff}</span>`;
+        else if (diff < 0) deltaHtml = `<span class="rank-delta down">\u25BC${Math.abs(diff)}</span>`;
+      }
+    }
+
+    tr.innerHTML = `
+      <td class="c-rank" style="text-align:right">${v.rank}${deltaHtml}</td>
+      <td class="c-addr" title="${escapeHtml(v.account)}">${escapeHtml(shortAddr(v.account))}</td>
+      <td class="c-identity${name ? '' : ' empty'}" title="${escapeHtml(name)}">${escapeHtml(name) || 'unknown'}</td>
+      <td class="c-stake" style="text-align:right" title="${formatDOTFull(v.total_stake)} DOT">${formatDOT(v.total_stake)}<span class="dot-unit">DOT</span></td>
+      <td class="c-stake" style="text-align:right" title="${formatDOTFull(v.self_stake)} DOT">${formatDOT(v.self_stake)}<span class="dot-unit">DOT</span></td>
+      <td class="c-noms" style="text-align:right">
+        <span class="nom-expand" onclick="toggleNominators(this,'${escapeHtml(v.account)}')">${v.nominator_count}<span class="chevron">\u25BE</span></span>
+        <div class="nom-detail" id="noms-${escapeHtml(v.account)}"></div>
+      </td>
+      <td><span class="safety-pill ${safety}">${getSafetyLabel(v.rank)}</span></td>
+    `;
+    fragment.appendChild(tr);
+  }
+
+  tbody.innerHTML = '';
+  tbody.appendChild(fragment);
+}
+
+function toggleNominators(el, account) {
+  const list = document.getElementById('noms-' + account);
+  const isOpen = list.classList.contains('open');
+  el.classList.toggle('open', !isOpen);
+  list.classList.toggle('open', !isOpen);
+  if (isOpen) return;
+
+  const v = validators.find(x => x.account === account);
+  if (!v || !v.nominators.length) return;
+
+  if (!list.innerHTML) {
+    const top = v.nominators.slice(0, 15);
+    list.innerHTML = top.map(n =>
+      `<div class="nom-row"><span class="nom-row-addr">${escapeHtml(shortAddr(n.address))}</span><span class="nom-row-stake">${escapeHtml(n.allocated_stake)}</span></div>`
+    ).join('') + (v.nominators.length > 15 ? `<div class="nom-row" style="justify-content:center;color:var(--text-ghost);">\u2026${v.nominators.length - 15} more</div>` : '');
+  }
+}
+
+// === SORTING ===
+function sortTable(field) {
+  if (sortField === field) {
+    sortAsc = !sortAsc;
+  } else {
+    sortField = field;
+    sortAsc = field === 'rank';
+  }
+
+  document.querySelectorAll('th').forEach(th => {
+    th.classList.remove('sorted');
+    const ind = th.querySelector('.sort-indicator');
+    if (ind) ind.remove();
+  });
+
+  const th = document.querySelector(`th[data-sort="${field}"]`);
+  if (th) {
+    th.classList.add('sorted');
+    const ind = document.createElement('span');
+    ind.className = 'sort-indicator';
+    ind.innerHTML = sortAsc ? '\u25B2' : '\u25BC';
+    th.appendChild(ind);
+  }
+
+  renderTable();
+}
+
+// === FILTERING ===
+function filterTable() { renderTable(); }
+
+function toggleFilterMine() {
+  filterMine = !filterMine;
+  document.getElementById('filterMineBtn').classList.toggle('active', filterMine);
+  renderTable();
+}
+
+// === SIDEBAR ===
+function toggleSidebar() {
+  document.getElementById('app').classList.toggle('sidebar-collapsed');
+}
+
+// === TABS ===
+document.querySelectorAll('.tab-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// === VOTER ENTRIES ===
+let voterEntryCount = 0;
+
+function addVoterEntry(isDefault = false) {
+  const container = document.getElementById('voterEntries');
+  const id = voterEntryCount++;
+
+  const div = document.createElement('div');
+  div.className = 'voter-entry';
+  div.id = `voter-entry-${id}`;
+  div.innerHTML = `
+    <div class="voter-entry-row">
+      <input type="text" placeholder="Voter address" class="voter-addr" ${isDefault ? `value="${POOL_ADDRESS}"` : ''} style="flex:2">
+      <input type="text" placeholder="Stake DOT" class="voter-stake" ${isDefault ? `value="${POOL_CONTROLLABLE_STAKE}"` : ''} style="flex:1">
+      <button class="btn-danger-ghost" onclick="removeVoterEntry(${id})">x</button>
+    </div>
+    <div class="voter-entry-row">
+      <input type="text" placeholder="Target validators (comma separated)" class="voter-targets"
+        ${isDefault ? `value="${MY_VALIDATORS.join(',')}"` : ''}>
+    </div>
+  `;
+  container.appendChild(div);
+}
+
+function removeVoterEntry(id) {
+  const el = document.getElementById(`voter-entry-${id}`);
+  if (el) el.remove();
+}
+
+// === OVERRIDES ===
+function buildOverrides() {
+  const overrides = {
+    candidates_include: [],
+    candidates_exclude: [],
+    voters_include: [],
+    voters_exclude: []
+  };
+
+  const ciText = document.getElementById('candidatesInclude').value.trim();
+  if (ciText) overrides.candidates_include = ciText.split('\n').map(s => s.trim()).filter(Boolean);
+
+  const ceText = document.getElementById('candidatesExclude').value.trim();
+  if (ceText) overrides.candidates_exclude = ceText.split('\n').map(s => s.trim()).filter(Boolean);
+
+  document.querySelectorAll('.voter-entry').forEach(div => {
+    const addr = div.querySelector('.voter-addr')?.value.trim();
+    const stake = div.querySelector('.voter-stake')?.value.trim();
+    const targets = div.querySelector('.voter-targets')?.value.trim();
+    if (addr && stake && targets) {
+      const [whole, frac = ''] = stake.split('.');
+      const fracPadded = frac.padEnd(10, '0').slice(0, 10);
+      const stakePlanck = (BigInt(whole || '0') * 10000000000n + BigInt(fracPadded)).toString();
+      const targetList = targets.split(',').map(s => s.trim()).filter(Boolean);
+      overrides.voters_include.push([addr, stakePlanck, targetList]);
+    }
+  });
+
+  const veText = document.getElementById('votersExclude').value.trim();
+  if (veText) overrides.voters_exclude = veText.split('\n').map(s => s.trim()).filter(Boolean);
+
+  return overrides;
+}
+
+function loadPresetsToJson() {
+  document.getElementById('rawJsonOverrides').value = JSON.stringify(buildOverrides(), null, 2);
+}
+
+function applyJsonToForms() {
+  try {
+    const o = JSON.parse(document.getElementById('rawJsonOverrides').value);
+    if (o.candidates_include) document.getElementById('candidatesInclude').value = o.candidates_include.join('\n');
+    if (o.candidates_exclude) document.getElementById('candidatesExclude').value = o.candidates_exclude.join('\n');
+  } catch (e) {
+    alert('Invalid JSON: ' + e.message);
+  }
+}
+
+function resetOverrides() {
+  document.getElementById('candidatesInclude').value = '';
+  document.getElementById('candidatesExclude').value = '';
+  document.getElementById('votersExclude').value = '';
+  document.getElementById('rawJsonOverrides').value = '';
+  document.getElementById('voterEntries').innerHTML = '';
+  voterEntryCount = 0;
+  addVoterEntry(true);
+}
+
+// === PREDICTION ===
+async function runPrediction() {
+  const runBtn = document.getElementById('runBtn');
+  runBtn.disabled = true;
+
+  let overrides;
+  const rawJson = document.getElementById('rawJsonOverrides').value.trim();
+  if (rawJson && document.getElementById('pane-json').classList.contains('active')) {
+    try { overrides = JSON.parse(rawJson); }
+    catch (e) { alert('Invalid JSON: ' + e.message); runBtn.disabled = false; return; }
+  } else {
+    overrides = buildOverrides();
+  }
+
+  if (validators.length > 0) {
+    baselineValidators = validators.map(v => ({ ...v }));
+  }
+
+  showStatus('running', 'Starting prediction\u2026');
+
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(overrides)
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || 'Failed to start prediction');
+    }
+    startStatusPolling();
+  } catch (err) {
+    showStatus('error', err.message);
+    runBtn.disabled = false;
+  }
+}
+
+function startStatusPolling() {
+  if (statusPollInterval) clearInterval(statusPollInterval);
+  statusPollInterval = setInterval(async () => {
+    try {
+      const resp = await fetch('/api/status');
+      const status = await resp.json();
+
+      if (status.state === 'running') {
+        showStatus('running', status.message || 'Running\u2026');
+      } else if (status.state === 'done') {
+        showStatus('done', 'Prediction complete!');
+        clearInterval(statusPollInterval);
+        statusPollInterval = null;
+        document.getElementById('runBtn').disabled = false;
+        document.getElementById('compareBtn').style.display = '';
+        await loadResults();
+        loadNominators();
+        if (!compareMode) toggleCompare();
+      } else if (status.state === 'error') {
+        showStatus('error', status.message || 'Prediction failed');
+        clearInterval(statusPollInterval);
+        statusPollInterval = null;
+        document.getElementById('runBtn').disabled = false;
+      }
+    } catch (e) { /* transient */ }
+  }, 3000);
+}
+
+function showStatus(type, message) {
+  const bar = document.getElementById('statusBar');
+  const text = document.getElementById('statusText');
+  bar.className = `status-box visible ${type}`;
+  // Strip ANSI escape codes from Rust binary output
+  text.textContent = message.replace(/\x1b\[[0-9;]*m/g, '').replace(/\[[\d;]*m/g, '');
+  bar.querySelector('.spinner').style.display = type === 'running' ? '' : 'none';
+}
+
+// === NOMINATORS & OPTIMIZER ===
+async function loadNominators() {
+  try {
+    const resp = await fetch('/api/nominators');
+    if (!resp.ok) return;
+    const data = await resp.json();
+
+    // Find pool entry
+    const poolEntry = data.nominators.find(n => n.address === POOL_ADDRESS);
+    poolAllocations = {};
+    if (poolEntry && poolEntry.active_validators) {
+      for (const av of poolEntry.active_validators) {
+        poolAllocations[av.validator] = parseDOT(av.allocated_stake);
+      }
+    }
+
+    renderOptimizer();
+  } catch (e) {
+    console.warn('Nominators fetch failed:', e);
+  }
+}
+
+function computeOptimization() {
+  if (validators.length === 0) return null;
+
+  // Cutoff stake (rank 600 validator)
+  const cutoffIdx = Math.min(DESIRED_VALIDATORS, validators.length) - 1;
+  const cutoffStake = validators[cutoffIdx]?.total_stake || 0;
+
+  // Safe threshold stake (rank 500)
+  const safeIdx = Math.min(SAFE_THRESHOLD, validators.length) - 1;
+  const safeStake = validators[safeIdx]?.total_stake || 0;
+
+  // Analyze each tracked validator with ranking-focused metrics
+  const analysis = MY_VALIDATORS.map(addr => {
+    const v = validators.find(x => x.account === addr);
+    const rank = v?.rank || null;
+    const totalStake = v ? v.total_stake : 0;
+    const poolAlloc = poolAllocations[addr] || 0;
+
+    // Ranking metrics
+    const rankBuffer = rank !== null ? DESIRED_VALIDATORS - rank : null;       // positions above cutoff
+    const safeRankBuffer = rank !== null ? SAFE_THRESHOLD - rank : null;       // positions above safe zone
+    const stakeMargin = totalStake - cutoffStake;                              // DOT margin above cutoff
+    const safety = v ? getSafety(v.rank) : 'danger';
+
+    return {
+      address: addr,
+      rank,
+      totalStake,
+      poolAlloc,
+      rankBuffer,
+      safeRankBuffer,
+      stakeMargin,
+      safety
+    };
+  });
+
+  const actualPoolAllocated = analysis.reduce((sum, a) => sum + a.poolAlloc, 0);
+  const currentNominees = MY_VALIDATORS.length;
+
+  // Build recommendations based on rank position
+  const recommendations = [];
+
+  // Flag validators in danger zone by rank
+  const dangerVals = analysis.filter(a => a.safety === 'danger');
+  if (dangerVals.length > 0) {
+    for (const a of dangerVals) {
+      const name = escapeHtml(identities[a.address] || shortAddr(a.address));
+      const posFromCutoff = a.rankBuffer !== null ? Math.abs(a.rankBuffer) : '?';
+      if (a.rankBuffer !== null && a.rankBuffer >= 0) {
+        recommendations.push({
+          type: 'danger',
+          text: `<strong>${name}</strong> is rank #${a.rank} — only ${posFromCutoff} position${posFromCutoff !== 1 ? 's' : ''} from cutoff. Margin: ${formatDOT(a.stakeMargin)} DOT.`
+        });
+      } else {
+        recommendations.push({
+          type: 'danger',
+          text: `<strong>${name}</strong> is rank #${a.rank} — below cutoff by ${posFromCutoff} position${posFromCutoff !== 1 ? 's' : ''}.`
+        });
+      }
+    }
+  }
+
+  // Flag validators in warn zone
+  const warnVals = analysis.filter(a => a.safety === 'warn');
+  if (warnVals.length > 0) {
+    for (const a of warnVals) {
+      const name = escapeHtml(identities[a.address] || shortAddr(a.address));
+      recommendations.push({
+        type: 'warning',
+        text: `<strong>${name}</strong> is rank #${a.rank} — in the warn zone (${a.rankBuffer} positions from cutoff).`
+      });
+    }
+  }
+
+  // Weakest validator by stake margin
+  const weakest = analysis.reduce((w, a) => a.stakeMargin < w.stakeMargin ? a : w);
+  if (weakest.stakeMargin > 0 && weakest.stakeMargin < 100000 && weakest.safety !== 'danger') {
+    const wName = escapeHtml(identities[weakest.address] || shortAddr(weakest.address));
+    recommendations.push({
+      type: 'warning',
+      text: `<strong>${wName}</strong> has a thin stake margin of only ${formatDOT(weakest.stakeMargin)} DOT above cutoff.`
+    });
+  }
+
+  // Note about pool allocation
+  if (actualPoolAllocated > 0) {
+    recommendations.push({
+      type: 'info',
+      text: `Pool allocations shown are Phragmen results — not a simple split of pool stake. Changing nominations triggers full redistribution.`
+    });
+  }
+
+  return {
+    analysis,
+    cutoffStake,
+    safeStake,
+    recommendations,
+    actualPoolAllocated,
+    currentNominees,
+    poolTotal: POOL_CONTROLLABLE_STAKE
+  };
+}
+
+function renderOptimizer() {
+  const opt = computeOptimization();
+  if (!opt) return;
+
+  document.getElementById('optimizerSection').style.display = '';
+
+  // Cutoff stake
+  document.getElementById('optCutoffStake').textContent =
+    formatDOTFull(opt.cutoffStake) + ' DOT';
+
+  // Validator breakdown
+  const listEl = document.getElementById('optValList');
+  listEl.innerHTML = '';
+
+  for (const a of opt.analysis) {
+    const name = identities[a.address] || shortAddr(a.address);
+    const zoneLabels = { safe: 'SAFE', warn: 'WARN', danger: 'DANGER' };
+
+    // Rank position on 0–DESIRED_VALIDATORS bar
+    const rankPct = a.rank !== null
+      ? Math.min(100, ((a.rank - 1) / (DESIRED_VALIDATORS - 1)) * 100)
+      : 100;
+
+    const item = document.createElement('div');
+    item.className = 'opt-val-item';
+    item.innerHTML = `
+      <div class="opt-val-header">
+        <span class="opt-val-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+        <span class="opt-val-rank ${a.safety}">#${a.rank || '?'}</span>
+      </div>
+      <div class="opt-rank-bar">
+        <div class="opt-rank-bar-fill ${a.safety}" style="width:${rankPct.toFixed(1)}%"></div>
+        <div class="opt-rank-marker ${a.safety}" style="left:${rankPct.toFixed(1)}%"></div>
+        <div class="opt-rank-cutoff" style="left:100%"></div>
+      </div>
+      <div class="opt-val-stats">
+        <span><span class="opt-stat-label">Buffer </span><span class="opt-stat-value">${a.rankBuffer !== null ? a.rankBuffer + ' pos' : '—'}</span></span>
+        <span><span class="opt-stat-label">Margin </span><span class="opt-stat-value">${formatDOT(a.stakeMargin)} DOT</span></span>
+        <span class="opt-zone-label ${a.safety}">${zoneLabels[a.safety]}</span>
+      </div>
+      <div class="opt-val-stats" style="margin-top:2px;">
+        <span><span class="opt-stat-label">Pool alloc </span><span class="opt-stat-value" style="color:var(--pool)">${formatDOT(a.poolAlloc)} DOT</span></span>
+        <span><span class="opt-stat-label">Total </span><span class="opt-stat-value">${formatDOT(a.totalStake)} DOT</span></span>
+      </div>
+    `;
+    listEl.appendChild(item);
+  }
+
+  // Hero section — show results for additional validators
+  const candidateText = document.getElementById('optCandidateAddrs').value.trim();
+  const additionalAddrs = candidateText ? candidateText.split('\n').map(s => s.trim()).filter(Boolean) : [];
+  const heroSection = document.getElementById('fifthHeroSection');
+  const heroVerdict = document.getElementById('fifthHeroVerdict');
+  const heroDetail = document.getElementById('fifthHeroDetail');
+  const heroImpact = document.getElementById('fifthHeroImpact');
+
+  // Find which additional validators are in current results
+  const additionalInResults = additionalAddrs
+    .map(addr => validators.find(x => x.account === addr))
+    .filter(Boolean);
+
+  if (additionalInResults.length > 0) {
+    heroSection.style.display = '';
+    const totalCount = MY_VALIDATORS.length + additionalInResults.length;
+    const allElected = opt.analysis.every(a => a.rank !== null && a.rank <= DESIRED_VALIDATORS)
+                       && additionalInResults.every(v => v.rank <= DESIRED_VALIDATORS);
+    const droppedOut = [
+      ...opt.analysis.filter(a => a.rank === null || a.rank > DESIRED_VALIDATORS),
+      ...additionalInResults.filter(v => v.rank > DESIRED_VALIDATORS)
+    ];
+    const worstAdditional = additionalInResults.reduce((w, v) => v.rank > w.rank ? v : w);
+    const worstSafety = getSafety(worstAdditional.rank);
+
+    // Verdict
+    if (allElected && worstSafety === 'safe') {
+      heroVerdict.className = 'fifth-hero-verdict feasible';
+      heroVerdict.innerHTML = `FEASIBLE &mdash; All ${totalCount} elected. Worst added: <strong>#${worstAdditional.rank}</strong>`;
+    } else if (allElected) {
+      heroVerdict.className = 'fifth-hero-verdict risky';
+      heroVerdict.innerHTML = `RISKY &mdash; All ${totalCount} elected but some in ${worstSafety} zone. Worst: <strong>#${worstAdditional.rank}</strong>`;
+    } else {
+      heroVerdict.className = 'fifth-hero-verdict blocked';
+      const names = droppedOut.map(v => escapeHtml(identities[v.account || v.address] || shortAddr(v.account || v.address)));
+      heroVerdict.innerHTML = `BLOCKED &mdash; ${names.join(', ')} fell outside top ${DESIRED_VALIDATORS}`;
+    }
+
+    // Detail
+    heroDetail.innerHTML = additionalInResults.map(v => {
+      const name = escapeHtml(identities[v.account] || shortAddr(v.account));
+      const margin = v.total_stake - opt.cutoffStake;
+      const pool = poolAllocations[v.account] || 0;
+      return `<strong>${name}</strong> #${v.rank} &middot; Margin: ${formatDOT(margin)} DOT &middot; Pool: <span style="color:var(--pool)">${formatDOT(pool)}</span> DOT`;
+    }).join('<br>');
+
+    // Impact cards
+    heroImpact.innerHTML = '';
+
+    // Additional validator cards
+    for (const v of additionalInResults) {
+      const name = escapeHtml(identities[v.account] || shortAddr(v.account));
+      const safety = getSafety(v.rank);
+      const pool = poolAllocations[v.account] || 0;
+      const baseline = baselineValidators.find(b => b.account === v.account);
+      const card = document.createElement('div');
+      card.className = 'fifth-impact-card';
+      card.style.borderColor = `var(--${safety})`;
+      card.innerHTML = `
+        <div class="impact-name" title="${name}">${name}</div>
+        <div class="impact-ranks">
+          ${baseline ? `<span class="old-rank">#${baseline.rank}</span><span class="arrow">&rarr;</span>` : '<span style="color:var(--accent);font-size:11px">NEW</span>'}
+          <span style="color:var(--${safety})">#${v.rank}</span>
+        </div>
+        <div class="impact-delta" style="color:var(--${safety})">${getSafetyLabel(v.rank)} &middot; ${formatDOT(pool)} DOT pool</div>
+      `;
+      heroImpact.appendChild(card);
+    }
+
+    // Existing validators with deltas
+    for (const a of opt.analysis) {
+      const name = escapeHtml(identities[a.address] || shortAddr(a.address));
+      const baseline = baselineValidators.find(b => b.account === a.address);
+      const oldRank = baseline ? baseline.rank : null;
+      const diff = (oldRank !== null && a.rank !== null) ? oldRank - a.rank : null;
+      let deltaHtml = '';
+      if (diff !== null) {
+        if (diff > 0) deltaHtml = `<div class="impact-delta up">\u25B2${diff} positions</div>`;
+        else if (diff < 0) deltaHtml = `<div class="impact-delta down">\u25BC${Math.abs(diff)} positions</div>`;
+        else deltaHtml = `<div class="impact-delta same">no change</div>`;
+      }
+      const card = document.createElement('div');
+      card.className = 'fifth-impact-card';
+      card.innerHTML = `
+        <div class="impact-name" title="${name}">${name}</div>
+        <div class="impact-ranks">
+          ${oldRank !== null ? `<span class="old-rank">#${oldRank}</span><span class="arrow">&rarr;</span>` : ''}
+          <span style="color:var(--${a.safety})">#${a.rank || '?'}</span>
+        </div>
+        ${deltaHtml}
+      `;
+      heroImpact.appendChild(card);
+    }
+  } else {
+    heroSection.style.display = 'none';
+  }
+
+  // Recommendations
+  const recsEl = document.getElementById('optRecommendations');
+  recsEl.innerHTML = '';
+  for (const rec of opt.recommendations) {
+    const div = document.createElement('div');
+    div.className = `opt-rec ${rec.type}`;
+    div.innerHTML = rec.text;
+    recsEl.appendChild(div);
+  }
+}
+
+function simulateFifthValidator() {
+  const text = document.getElementById('optCandidateAddrs').value.trim();
+  if (!text) {
+    alert('Enter candidate validator addresses to simulate.');
+    return;
+  }
+  // Simulate with just the first candidate (quick +1 test)
+  const candidates = text.split('\n').map(s => s.trim()).filter(Boolean);
+  runSimulationWithCandidates(candidates.slice(0, 1));
+}
+
+function runSimulationWithCandidates(candidates) {
+  const targets = [...MY_VALIDATORS, ...candidates];
+
+  // Set up voter entry
+  document.getElementById('voterEntries').innerHTML = '';
+  voterEntryCount = 0;
+  const container = document.getElementById('voterEntries');
+  const id = voterEntryCount++;
+  const div = document.createElement('div');
+  div.className = 'voter-entry';
+  div.id = `voter-entry-${id}`;
+  div.innerHTML = `
+    <div class="voter-entry-row">
+      <input type="text" placeholder="Voter address" class="voter-addr" value="${POOL_ADDRESS}" style="flex:2">
+      <input type="text" placeholder="Stake DOT" class="voter-stake" value="${POOL_CONTROLLABLE_STAKE}" style="flex:1">
+      <button class="btn-danger-ghost" onclick="removeVoterEntry(${id})">x</button>
+    </div>
+    <div class="voter-entry-row">
+      <input type="text" placeholder="Target validators (comma separated)" class="voter-targets"
+        value="${targets.join(',')}">
+    </div>
+  `;
+  container.appendChild(div);
+
+  // Include candidates in case they're not in the current validator set
+  document.getElementById('candidatesInclude').value = candidates.join('\n');
+
+  // Switch to Voters tab
+  document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="pane-voters"]').classList.add('active');
+  document.getElementById('pane-voters').classList.add('active');
+
+  runPrediction();
+}
+
+// === CAPACITY TEST ===
+let capacityTestRunning = false;
+let capacityTestStopped = false;
+let capacityTestResults = [];
+
+function stopCapacityTest() {
+  capacityTestStopped = true;
+  document.getElementById('stopCapacityBtn').style.display = 'none';
+  document.getElementById('capacityProgress').textContent = 'Stopping...';
+}
+
+async function runCapacityTest() {
+  const text = document.getElementById('optCandidateAddrs').value.trim();
+  if (!text) {
+    alert('Enter candidate validator addresses (one per line) for the capacity test.');
+    return;
+  }
+
+  const candidates = text.split('\n').map(s => s.trim()).filter(Boolean);
+  if (candidates.length === 0) return;
+
+  capacityTestRunning = true;
+  capacityTestStopped = false;
+  capacityTestResults = [];
+
+  // Save baseline before any rounds
+  if (validators.length > 0) {
+    baselineValidators = validators.map(v => ({ ...v }));
+  }
+
+  // Show UI
+  const logSection = document.getElementById('capacityLog');
+  const roundsEl = document.getElementById('capacityRounds');
+  logSection.style.display = '';
+  roundsEl.innerHTML = '';
+  document.getElementById('stopCapacityBtn').style.display = '';
+  document.getElementById('capacityProgress').textContent = '';
+
+  for (let i = 0; i < candidates.length; i++) {
+    if (capacityTestStopped) break;
+
+    const roundCandidates = candidates.slice(0, i + 1);
+    const roundNum = i + 1;
+    const totalValidators = MY_VALIDATORS.length + roundCandidates.length;
+
+    // Add running indicator
+    const roundEl = document.createElement('div');
+    roundEl.className = 'capacity-round running';
+    roundEl.id = `capacity-round-${roundNum}`;
+    roundEl.innerHTML = `
+      <div class="capacity-round-header">
+        <span class="capacity-round-title">Round ${roundNum}: ${totalValidators} validators (+${roundNum})</span>
+        <span class="capacity-round-verdict running">RUNNING</span>
+      </div>
+      <div class="capacity-round-ranks" style="color:var(--text-ghost)">
+        Adding: ${escapeHtml(shortAddr(candidates[i]))}
+      </div>
+    `;
+    roundsEl.appendChild(roundEl);
+    document.getElementById('capacityProgress').textContent = `Round ${roundNum}/${candidates.length}...`;
+
+    // Run prediction for this round
+    try {
+      await runCapacityRound(roundCandidates);
+    } catch (err) {
+      roundEl.className = 'capacity-round fail';
+      roundEl.querySelector('.capacity-round-verdict').className = 'capacity-round-verdict fail';
+      roundEl.querySelector('.capacity-round-verdict').textContent = 'ERROR';
+      roundEl.querySelector('.capacity-round-ranks').textContent = err.message;
+      break;
+    }
+
+    if (capacityTestStopped) break;
+
+    // Snapshot results for this round
+    const allAddrs = [...MY_VALIDATORS, ...roundCandidates];
+    const results = allAddrs.map(addr => {
+      const v = validators.find(x => x.account === addr);
+      const bl = baselineValidators.find(b => b.account === addr);
+      const isAdded = !MY_VALIDATORS.includes(addr);
+      return {
+        address: addr,
+        rank: v ? v.rank : null,
+        totalStake: v ? v.total_stake : 0,
+        baselineRank: bl ? bl.rank : null,
+        elected: v ? v.rank <= DESIRED_VALIDATORS : false,
+        safety: v ? getSafety(v.rank) : 'danger',
+        name: identities[addr] || shortAddr(addr),
+        poolAlloc: poolAllocations[addr] || 0,
+        isAdded
+      };
+    });
+
+    const allElected = results.every(r => r.elected);
+    const droppedOut = results.filter(r => !r.elected);
+
+    // Build full round report
+    roundEl.className = `capacity-round ${allElected ? 'pass' : 'fail'}`;
+    roundEl.innerHTML = `
+      <div class="capacity-round-header">
+        <span class="capacity-round-title">Round ${roundNum}: ${totalValidators} validators (${MY_VALIDATORS.length} base + ${roundNum} added)</span>
+        <span class="capacity-round-verdict ${allElected ? 'pass' : 'fail'}">${allElected ? 'ALL ELECTED' : 'DROPPED OUT'}</span>
+      </div>
+      <div class="fifth-hero-impact" style="margin-top:8px;">
+        ${results.map(r => {
+          const diff = (r.baselineRank !== null && r.rank !== null) ? r.baselineRank - r.rank : null;
+          let deltaHtml = '';
+          if (r.baselineRank === null) {
+            deltaHtml = '<div class="impact-delta" style="color:var(--accent)">NEW</div>';
+          } else if (diff !== null) {
+            if (diff > 0) deltaHtml = `<div class="impact-delta up">\u25B2${diff} positions</div>`;
+            else if (diff < 0) deltaHtml = `<div class="impact-delta down">\u25BC${Math.abs(diff)} positions</div>`;
+            else deltaHtml = '<div class="impact-delta same">no change</div>';
+          }
+          const borderStyle = r.isAdded ? `border-color:var(--${r.safety})` : '';
+          return `<div class="fifth-impact-card" style="${borderStyle}">
+            <div class="impact-name" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}${r.isAdded ? ' <span style="color:var(--accent);font-size:9px">+NEW</span>' : ''}</div>
+            <div class="impact-ranks">
+              ${r.baselineRank !== null ? `<span class="old-rank">#${r.baselineRank}</span><span class="arrow">&rarr;</span>` : ''}
+              <span style="color:var(--${r.safety})">#${r.rank || 'OUT'}</span>
+            </div>
+            ${deltaHtml}
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-ghost);margin-top:2px;">
+              ${formatDOT(r.totalStake)} DOT &middot; Pool: <span style="color:var(--pool)">${formatDOT(r.poolAlloc)}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    capacityTestResults.push({ round: roundNum, candidates: [...roundCandidates], results, allElected });
+
+    // Stop if someone dropped out
+    if (!allElected) {
+      const prev = roundNum > 1 ? roundNum - 1 : 0;
+      const maxCapacity = MY_VALIDATORS.length + prev;
+      const droppedNames = droppedOut.map(r => `<strong>${escapeHtml(r.name)}</strong> (#${r.rank || 'OUT'})`).join(', ');
+
+      // Hero verdict
+      const heroSection = document.getElementById('fifthHeroSection');
+      const heroVerdict = document.getElementById('fifthHeroVerdict');
+      const heroDetail = document.getElementById('fifthHeroDetail');
+      heroSection.style.display = '';
+      heroVerdict.className = 'fifth-hero-verdict blocked';
+      heroVerdict.innerHTML = `Pool can sustain <strong>${maxCapacity} validators</strong>. Adding a ${maxCapacity + 1}${maxCapacity === 4 ? 'th' : 'th'} caused validators to drop out.`;
+      heroDetail.innerHTML = `Tested ${roundNum} rounds. Last successful: <strong>${maxCapacity} validators</strong> (Round ${prev > 0 ? prev : 'baseline'})<br>Failed at <strong>${totalValidators} validators</strong> (Round ${roundNum}): ${droppedNames} fell outside top ${DESIRED_VALIDATORS}`;
+      document.getElementById('fifthHeroImpact').innerHTML = '';
+      break;
+    }
+
+    // If all passed and this is the last candidate
+    if (i === candidates.length - 1) {
+      const heroSection = document.getElementById('fifthHeroSection');
+      const heroVerdict = document.getElementById('fifthHeroVerdict');
+      const heroDetail = document.getElementById('fifthHeroDetail');
+      heroSection.style.display = '';
+      heroVerdict.className = 'fifth-hero-verdict feasible';
+      heroVerdict.innerHTML = `All <strong>${totalValidators} validators</strong> elected &mdash; capacity limit not reached`;
+      heroDetail.innerHTML = `All ${candidates.length} candidates added successfully. Add more candidates to find the breaking point.`;
+      document.getElementById('fifthHeroImpact').innerHTML = '';
+    }
+  }
+
+  // Clean up
+  capacityTestRunning = false;
+  document.getElementById('stopCapacityBtn').style.display = 'none';
+  document.getElementById('capacityProgress').textContent = capacityTestStopped ? 'Stopped' : 'Complete';
+}
+
+function runCapacityRound(candidates) {
+  return new Promise((resolve, reject) => {
+    const targets = [...MY_VALIDATORS, ...candidates];
+
+    // Set up overrides
+    const overrides = {
+      candidates_include: candidates,
+      candidates_exclude: [],
+      voters_include: [],
+      voters_exclude: []
+    };
+
+    // Add pool voter entry
+    const [whole, frac = ''] = String(POOL_CONTROLLABLE_STAKE).split('.');
+    const fracPadded = frac.padEnd(10, '0').slice(0, 10);
+    const stakePlanck = (BigInt(whole || '0') * 10000000000n + BigInt(fracPadded)).toString();
+    overrides.voters_include.push([POOL_ADDRESS, stakePlanck, targets]);
+
+    // Start prediction directly via API (bypass UI form)
+    fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(overrides)
+    }).then(resp => {
+      if (!resp.ok) return resp.json().then(e => { throw new Error(e.error); });
+      // Poll for completion
+      const poll = setInterval(async () => {
+        if (capacityTestStopped) {
+          clearInterval(poll);
+          reject(new Error('Stopped'));
+          return;
+        }
+        try {
+          const status = await fetch('/api/status').then(r => r.json());
+          // Update status bar
+          showStatus('running', `[Round ${candidates.length}] ${status.message || 'Running...'}`);
+          if (status.state === 'done') {
+            clearInterval(poll);
+            showStatus('done', `Round ${candidates.length} complete`);
+            await loadResults();
+            await loadNominators();
+            resolve();
+          } else if (status.state === 'error') {
+            clearInterval(poll);
+            reject(new Error(status.message || 'Prediction failed'));
+          }
+        } catch (e) { /* transient */ }
+      }, 3000);
+    }).catch(reject);
+  });
+}
+
+// === TABLE COLLAPSE ===
+function toggleTableCollapse() {
+  const header = document.getElementById('tableToggleHeader');
+  const container = document.getElementById('tableContainer');
+  const isCollapsed = header.classList.contains('collapsed');
+  if (isCollapsed) {
+    header.classList.remove('collapsed');
+    container.style.display = '';
+  } else {
+    header.classList.add('collapsed');
+    container.style.display = 'none';
+  }
+}
+
+// === COMPARE ===
+function toggleCompare() {
+  compareMode = !compareMode;
+  const btn = document.getElementById('compareBtn');
+  btn.classList.toggle('active', compareMode);
+  btn.textContent = compareMode ? 'Hide Changes' : 'Compare';
+  renderTable();
+  renderMyValidators();
+  renderGaugeMarkers();
+}
+</script>
+</body>
+</html>
